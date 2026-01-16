@@ -36,7 +36,8 @@ debugMode = 0
 
 logger = logging.getLogger('iptcinfo')
 LOGDBG = logging.getLogger('iptcinfo.debug')
-formatter = logging.Formatter('[My Pictures Database] line %(lineno)5d in %(name)s object %(module)s.%(funcName)s >> %(message)s')
+formatter = logging.Formatter(
+    '[My Pictures Database] line %(lineno)5d in %(name)s object %(module)s.%(funcName)s >> %(message)s')
 
 SOI = 0xd8  # Start of image
 APP0 = 0xe0  # Exif
@@ -87,7 +88,7 @@ def hex_dump(dump):
     Create an xxd style hex dump from a binary dump.
     """
     length = len(dump)
-    P = lambda z: chr(z) if ord3(z) >= 0x21 and ord3(z) <= 0x7e else '.'  # noqa: E731
+    def P(z): return chr(z) if ord3(z) >= 0x21 and ord3(z) <= 0x7e else '.'  # noqa: E731
     ROWLEN = 18
     res = ['\n']
     for j in range(length // ROWLEN + int(length % ROWLEN > 0)):
@@ -178,7 +179,8 @@ def jpeg_get_variable_length(fh):
 
     # Length includes itself, so must be at least 2
     if length < 2:
-        logger.warning("jpeg_get_variable_length: erroneous JPEG marker length")
+        logger.warning(
+            "jpeg_get_variable_length: erroneous JPEG marker length")
         return 0
     return length - 2
 
@@ -206,7 +208,8 @@ def jpeg_next_marker(fh):
         return None
 
     # byte should now contain the marker id.
-    logger.debug("jpeg_next_marker: at marker %02X (%d)", ord3(byte), ord3(byte))
+    logger.debug("jpeg_next_marker: at marker %02X (%d)",
+                 ord3(byte), ord3(byte))
     return byte
 
 
@@ -225,14 +228,16 @@ def jpeg_skip_variable(fh, rSave=None):
         try:
             temp = read_exactly(fh, length)
         except EOFException:
-            logger.error("jpeg_skip_variable: read failed while skipping var data")
+            logger.error(
+                "jpeg_skip_variable: read failed while skipping var data")
             return None
     else:
         # Just seek
         try:
             seek_exactly(fh, length)
         except EOFException:
-            logger.error("jpeg_skip_variable: read failed while skipping var data")
+            logger.error(
+                "jpeg_skip_variable: read failed while skipping var data")
             return None
 
     return (rSave is not None and [temp] or [True])[0]
@@ -288,7 +293,8 @@ def jpeg_collect_file_parts(fh, discard_app_parts=False):
         start.append(pack("!H", 16))    # length (including these 2 bytes)
         start.append(b'JFIF')  # format
         start.append(pack("BB", 1, 2))  # call it version 1.2 (current JFIF)
-        start.append(pack('8B', 0, 0, 0, 0, 0, 0, 0, 0))  # zero everything else
+        # zero everything else
+        start.append(pack('8B', 0, 0, 0, 0, 0, 0, 0, 0))
 
     # Now scan through all markers in file until we hit image data or
     # IPTC stuff.
@@ -306,7 +312,8 @@ def jpeg_collect_file_parts(fh, discard_app_parts=False):
 
         # Check for start of compressed data
         elif ord3(marker) == SOS:
-            logger.debug("jpeg_collect_file_parts: saw start of compressed data")
+            logger.debug(
+                "jpeg_collect_file_parts: saw start of compressed data")
             end.append(pack("BB", 0xff, ord3(marker)))
             break
 
@@ -525,6 +532,7 @@ c_charset_r = {v: k for k, v in c_charset.items()}
 
 class IPTCData(dict):
     """Dict with int/string keys from c_listdatanames"""
+
     def __init__(self, diction={}, *args, **kwds):
         super().__init__(self, *args, **kwds)
         self.update({self._key_as_int(k): v for k, v in diction.items()})
@@ -552,7 +560,8 @@ class IPTCData(dict):
         elif isinstance(key, int):
             return cls.c_cust_pre + str(key)
         else:
-            raise KeyError("Key %s is not in %s!" % (key, list(c_datasets.keys())))
+            raise KeyError("Key %s is not in %s!" %
+                           (key, list(c_datasets.keys())))
 
     def __contains__(self, name):
         try:
@@ -803,7 +812,8 @@ class IPTCInfo:
                         try:
                             cs = unpack('!H', temp)[0]
                         except Exception:  # TODO better exception
-                            logger.warning('WARNING: problems with charset recognition (%r)', temp)
+                            logger.warning(
+                                'WARNING: problems with charset recognition (%r)', temp)
                             cs = None
                         if cs in c_charset:
                             self.inp_charset = c_charset[cs]
@@ -814,7 +824,8 @@ class IPTCInfo:
 
                 elif record == 2:
                     # found it. seek to start of this tag and return.
-                    logger.debug("BlindScan: found IIM start at offset %d", offset)
+                    logger.debug(
+                        "BlindScan: found IIM start at offset %d", offset)
                     try:  # seek rel to current position
                         seek_exactly(fh, -3)
                     except EOFException:
@@ -850,16 +861,21 @@ class IPTCInfo:
             if not (tag == 0x1c and record == 2):
                 return None
 
-            alist = {'tag': tag, 'record': record, 'dataset': dataset, 'length': length}
-            logger.debug('\t'.join('%s: %s' % (k, v) for k, v in alist.items()))
+            alist = {'tag': tag, 'record': record,
+                     'dataset': dataset, 'length': length}
+            logger.debug('\t'.join('%s: %s' % (k, v)
+                         for k, v in alist.items()))
             value = fh.read(length)
 
             if self.inp_charset:
                 try:
-                    value = str(value, encoding=self.inp_charset, errors='strict')
+                    value = str(value, encoding=self.inp_charset,
+                                errors='strict')
                 except Exception:  # TODO better exception
-                    logger.warning('Data "%r" is not in encoding %s!', value, self.inp_charset)
-                    value = str(value, encoding=self.inp_charset, errors='replace')
+                    logger.warning(
+                        'Data "%r" is not in encoding %s!', value, self.inp_charset)
+                    value = str(value, encoding=self.inp_charset,
+                                errors='replace')
 
             # try to extract first into _listdata (keywords, categories)
             # and, if unsuccessful, into _data. Tags which are not in the
@@ -884,8 +900,10 @@ class IPTCInfo:
                 res = str(text, encoding=self.inp_charset).encode(
                     out_charset)
             except (UnicodeEncodeError, UnicodeDecodeError):
-                logger.error("_enc: charset %s is not working for %s", self.inp_charset, text)
-                res = str(text, encoding=self.inp_charset, errors='replace').encode(out_charset)
+                logger.error("_enc: charset %s is not working for %s",
+                             self.inp_charset, text)
+                res = str(text, encoding=self.inp_charset,
+                          errors='replace').encode(out_charset)
         elif isinstance(text, (list, tuple)):
             res = type(text)(list(map(self._enc, text)))
         return res
@@ -906,10 +924,12 @@ class IPTCInfo:
                 continue
 
             if not (isinstance(dataset, int) and dataset in c_datasets):
-                logger.warning("packedIIMData: illegal dataname '%s' (%d)", dataset, dataset)
+                logger.warning(
+                    "packedIIMData: illegal dataname '%s' (%d)", dataset, dataset)
                 continue
 
-            logger.debug('packedIIMData %02X: %r -> %r', dataset, value, self._enc(value))
+            logger.debug('packedIIMData %02X: %r -> %r',
+                         dataset, value, self._enc(value))
             value = self._enc(value)
             if not isinstance(value, list):
                 value = bytes(value)

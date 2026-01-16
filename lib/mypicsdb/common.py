@@ -20,22 +20,25 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 """
 
 
-import sys, os, urllib
-import xbmc, xbmcaddon
+import sys
+import os
+import urllib
+import xbmc
+import xbmcaddon
 
 # change for ruuk's plugin screensaver
 try:
-    __addonname__    = sys.modules[ "__main__" ].__addonname__
+    __addonname__ = sys.modules["__main__"].__addonname__
 except:
     __addonname__ = 'plugin.image.mypicsdb2'
 
-    
+
 __settings__ = xbmcaddon.Addon(id=__addonname__)
 __language__ = __settings__.getLocalizedString
 __homepath__ = __settings__.getAddonInfo('path')
 __sys_file_encoding__ = sys.getfilesystemencoding()
-__addonname__   = __settings__.getAddonInfo('name')
-__icon__        = __settings__.getAddonInfo('icon')
+__addonname__ = __settings__.getAddonInfo('name')
+__icon__ = __settings__.getAddonInfo('icon')
 
 
 def getaddon_path():
@@ -45,7 +48,7 @@ def getaddon_path():
 def getaddon_name():
     return __settings__.getAddonInfo('name')
 
-    
+
 def getaddon_info(parm):
     # author, changelog, description, disclaimer, fanart. icon, id, name, path, profile, stars, summary, type, version
     return __settings__.getAddonInfo(parm)
@@ -60,7 +63,7 @@ def openaddon_settings():
     __settings__.openSettings()
 
 
-def getxbmc_version():    
+def getxbmc_version():
     xbmc.getInfoLabel('System.BuildVersion')
 
 
@@ -75,23 +78,27 @@ def setaddon_setting(name, value):
 # helpers
 def show_notification(title, message, timeout=5000, image=""):
     if image == "":
-        command = 'Notification(%s,%s,%s,%s)' % (smart_utf8(title), smart_utf8(message), timeout, __icon__)
+        command = 'Notification(%s,%s,%s,%s)' % (
+            smart_utf8(title), smart_utf8(message), timeout, __icon__)
     else:
-        command = 'Notification(%s,%s,%s,%s)' % (smart_utf8(title), smart_utf8(message), timeout, smart_utf8(image))
+        command = 'Notification(%s,%s,%s,%s)' % (smart_utf8(
+            title), smart_utf8(message), timeout, smart_utf8(image))
     xbmc.executebuiltin(command)
 
 
 def run_plugin(plugin, params=""):
     if params != "":
-        quoted_params = [ name+"="+quote_param(value)+"&" for (name, value) in params][:-1]
-        xbmc.executebuiltin('RunPlugin(%s?%s)'%(smart_utf8(plugin), smart_utf8(quoted_params)))
+        quoted_params = [
+            name+"="+quote_param(value)+"&" for (name, value) in params][:-1]
+        xbmc.executebuiltin('RunPlugin(%s?%s)' %
+                            (smart_utf8(plugin), smart_utf8(quoted_params)))
     else:
-        xbmc.executebuiltin('RunPlugin(%s)'%smart_utf8(plugin))
+        xbmc.executebuiltin('RunPlugin(%s)' % smart_utf8(plugin))
 
 
 def run_script(script):
-    log("common.run_script", 'RunScript(%s)'%script)
-    xbmc.executebuiltin('RunScript(%s)'%script)
+    log("common.run_script", 'RunScript(%s)' % script)
+    xbmc.executebuiltin('RunScript(%s)' % script)
 
 
 def get_params():
@@ -99,43 +106,44 @@ def get_params():
     param_dict = {}
     try:
         if sys.argv[2]:
-            param_pairs=sys.argv[2][1:].split( "&" )
+            param_pairs = sys.argv[2][1:].split("&")
             for params_pair in param_pairs:
                 param_splits = params_pair.split('=')
-                if (len(param_splits))==2:
-                    param_dict[urllib.unquote_plus(param_splits[0])] = urllib.unquote_plus(param_splits[1])
+                if (len(param_splits)) == 2:
+                    param_dict[urllib.unquote_plus(
+                        param_splits[0])] = urllib.unquote_plus(param_splits[1])
     except:
         pass
     return param_dict
 
-        
+
 def smart_unicode(s):
     return s
-
 
 
 def smart_utf8(s):
     return s
 
 
-def get_crc32( parm ):
-    parm = parm.lower()        
+def get_crc32(parm):
+    parm = parm.lower()
     byte = bytearray(parm.encode())
-    crc = 0xffffffff;
+    crc = 0xffffffff
     for b in byte:
-        crc = crc ^ (b << 24)          
+        crc = crc ^ (b << 24)
         for _ in range(8):
-            if (crc & 0x80000000 ):                 
-                crc = (crc << 1) ^ 0x04C11DB7                
+            if (crc & 0x80000000):
+                crc = (crc << 1) ^ 0x04C11DB7
             else:
-                crc = crc << 1;                        
+                crc = crc << 1
         crc = crc & 0xFFFFFFFF
 
-    return '%08x' % crc    
+    return '%08x' % crc
 
 
 def quote_param(parm):
-    parm = parm.replace("\\", "\\\\\\\\").replace ("'", "\\'").replace ('"', '\\"') 
+    parm = parm.replace("\\", "\\\\\\\\").replace(
+        "'", "\\'").replace('"', '\\"')
     parm = urllib.parse.quote_plus(parm)
 
     return parm
@@ -143,7 +151,8 @@ def quote_param(parm):
 
 def unquote_param(parm):
     parm = urllib.parse.unquote_plus(parm)
-    parm = smart_unicode( parm.replace ('\\"', '"').replace ("\\'", "'").replace("\\\\\\\\", "\\") )
+    parm = smart_unicode(parm.replace('\\"', '"').replace(
+        "\\'", "'").replace("\\\\\\\\", "\\"))
 
     return parm
 
@@ -154,7 +163,7 @@ def log(module, msg, level=xbmc.LOGDEBUG):
         level = xbmc.LOGINFO
 
     filename = os.path.basename(sys._getframe(1).f_code.co_filename)
-    lineno  = str(sys._getframe(1).f_lineno)
+    lineno = str(sys._getframe(1).f_lineno)
 
     if len(module.strip()) == 0:
         try:
@@ -164,7 +173,8 @@ def log(module, msg, level=xbmc.LOGDEBUG):
             pass
     else:
         module = 'object ' + module
-    xbmc.log(str("[%s] line %5d in %s %s >> %s"%(__addonname__, int(lineno), filename, module, msg.__str__())), level)    
+    xbmc.log(str("[%s] line %5d in %s %s >> %s" % (
+        __addonname__, int(lineno), filename, module, msg.__str__())), level)
 
 
 # version is a string like 'x.y.z'
@@ -172,16 +182,16 @@ def log(module, msg, level=xbmc.LOGDEBUG):
 def check_version(first, second):
     a = first.split('.')
     b = second.split('.')
-    
+
     for i in range(len(a)):
         # if we're here and there is no element left in b then a is greater than b
-        if len(b)<i:
+        if len(b) < i:
             return -1
-        
+
         if int(a[i]) != int(b[i]):
             return int(b[i]) - int(a[i])
-    # if we're here and a was equal to b, but b is longer than a then b must be greater  
-    if len(b)>len(a):
+    # if we're here and a was equal to b, but b is longer than a then b must be greater
+    if len(b) > len(a):
         return 1
-            
+
     return 0

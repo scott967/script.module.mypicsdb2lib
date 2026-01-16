@@ -73,84 +73,75 @@ import xbmc
 import mypicsdb.common as common
 import datetime
 
-database=''
+database = ''
+
 
 def DBFactory(backend, db_name, *args):
     global database
-    
-    backends = {'mysql':MysqlConnection, 'sqlite':SqliteConnection}
+
+    backends = {'mysql': MysqlConnection, 'sqlite': SqliteConnection}
 
     if backend.lower() == 'mysql':
 
         import mysql.connector as database
-            
+
     # default is to use Sqlite
     else:
         backend = 'sqlite'
-        #try:
+        # try:
         #    from sqlite3 import dbapi2 as database
-        #except:
-        #    from pysqlite2 import dbapi2 as database        
+        # except:
+        #    from pysqlite2 import dbapi2 as database
         import sqlite3 as database
-        
+
     return backends[backend.lower()](db_name, *args)
-    
-   
 
 
 class BaseConnection(object):
 
     def connect(self):
-        raise NotImplementedError( "Database:connect() not implemented" )
+        raise NotImplementedError("Database:connect() not implemented")
 
-
-    def cursor(self):        
-        raise NotImplementedError( "Database:cursor() not implemented" )
-
+    def cursor(self):
+        raise NotImplementedError("Database:cursor() not implemented")
 
     def disconnect(self):
         self.connection.close()
 
-
     def commit(self):
         self.connection.commit()
-
 
 
 class MysqlConnection(BaseConnection):
 
     def __init__(self, *args):
         self.connect(*args)
-    
-    def connect( self, db_name, db_user, db_pass, db_address='127.0.0.1', db_port=3306):
-        self.db_name  = db_name
+
+    def connect(self, db_name, db_user, db_pass, db_address='127.0.0.1', db_port=3306):
+        self.db_name = db_name
         self.db_user = db_user
         self.db_pass = db_pass
-        if db_port != 3306: 
-            self.db_address = '%s:%s' %(db_address,db_port)
+        if db_port != 3306:
+            self.db_address = '%s:%s' % (db_address, db_port)
         else:
             self.db_address = db_address
 
-        self.connection = database.connect(db = db_name, user = db_user, passwd = db_pass, host = db_address, port = int(db_port))
-        
-        self.connection.set_unicode(True)
+        self.connection = database.connect(
+            db=db_name, user=db_user, passwd=db_pass, host=db_address, port=int(db_port))
 
+        self.connection.set_unicode(True)
 
     def cursor(self):
         return MysqlCursor(self.connection.cursor(), self.connection)
 
-        
     def get_ddl_primary_key(self):
         return " auto_increment not null primary key "
-        
-        
+
     def get_ddl_varchar(self, length):
-        return " varchar(%d) "%length
-        
-        
+        return " varchar(%d) " % length
+
     def get_backend(self):
         return "mysql"
-
 
 
 class SqliteConnection(BaseConnection):
@@ -158,27 +149,21 @@ class SqliteConnection(BaseConnection):
     def __init__(self, *args):
         self.connect(*args)
 
-
     def connect(self, db_name, *args):
         self.db_name = db_name
-        self.connection = database.connect(db_name, timeout = 10)
+        self.connection = database.connect(db_name, timeout=10)
 
-
-    def cursor(self):        
+    def cursor(self):
         return SqliteCursor(self.connection.cursor(), self.connection)
-
 
     def get_ddl_primary_key(self):
         return " primary key not null "
 
-
     def get_ddl_varchar(self, length):
         return " text "
-        
-        
+
     def get_backend(self):
         return "sqlite"
-
 
 
 class BaseCursor(object):
@@ -187,20 +172,17 @@ class BaseCursor(object):
         self.cursor = cursor
         self.connection = connection
 
-
     def close(self):
         self.cursor.close()
-
 
     def execute(self, sql, bindvariables=[]):
         if bindvariables and isinstance(self, MysqlCursor) == True:
             sql = sql.replace('%', '%%')
             sql = sql.replace('?', '%s')
-        if bindvariables :
+        if bindvariables:
             self.cursor.execute(sql, bindvariables)
         else:
             self.cursor.execute(sql)
-
 
     def fetchone(self):
         row_object = self.cursor.fetchone()
@@ -208,7 +190,6 @@ class BaseCursor(object):
             return [column for column in row_object]
         else:
             return None
-
 
     def fetchall(self):
         rows = []
@@ -224,9 +205,9 @@ class BaseCursor(object):
                     cols.append(col)
                 rows.append(cols)
         except Exception as msg:
-            common.log("BaseCursor.fetchall",  "%s - %s"%(Exception,str(msg)), xbmc.LOGERROR )
+            common.log("BaseCursor.fetchall",  "%s - %s" %
+                       (Exception, str(msg)), xbmc.LOGERROR)
         return rows
-
 
     def fetchall_request(self):
         rows = []
@@ -243,70 +224,68 @@ class BaseCursor(object):
             rows.append(cols)
 
         return rows
-        
-    def request_with_binds(self, statement, bindvariables = []):
+
+    def request_with_binds(self, statement, bindvariables=[]):
         return self.request(statement, bindvariables)
 
-
-
-    
-        
-        
-    def request(self, statement, bindvariables = []):
+    def request(self, statement, bindvariables=[]):
         binds = []
-        return_value= []
-        
+        return_value = []
+
         try:
             try:
                 if len(bindvariables) > 0:
                     for value in bindvariables:
                         binds.append(value)
-                    self.execute( statement, binds )
+                    self.execute(statement, binds)
                     try:
                         return_value = self.fetchall_request()
                     except:
                         pass
 
                 else:
-                    self.execute( statement, binds )
+                    self.execute(statement, binds)
                     try:
                         return_value = self.fetchall_request()
                     except:
                         pass
-                
+
             except Exception as msg:
                 try:
-                    common.log("BaseCursor.request",  "The request failed :", xbmc.LOGERROR )
-                    common.log("BaseCursor.request",  "%s - %s"%(Exception,str(msg)), xbmc.LOGERROR )
+                    common.log("BaseCursor.request",
+                               "The request failed :", xbmc.LOGERROR)
+                    common.log("BaseCursor.request",  "%s - %s" %
+                               (Exception, str(msg)), xbmc.LOGERROR)
                 except:
                     pass
                 try:
-                    common.log("BaseCursor.request",  "SQL > %s"%statement, xbmc.LOGERROR)
+                    common.log("BaseCursor.request",  "SQL > %s" %
+                               statement, xbmc.LOGERROR)
                 except:
                     pass
                 try:
                     i = 1
                     for var in binds:
-                        common.log ("BaseCursor.request", "SQL request numvar = %d  content = %s"%(i,var), xbmc.LOGERROR)
-                        i=i+1
+                        common.log("BaseCursor.request", "SQL request numvar = %d  content = %s" % (
+                            i, var), xbmc.LOGERROR)
+                        i = i+1
                 except:
                     pass
         except Exception as msg:
             try:
-                common.log("BaseCursor.request",  "The request failed :", xbmc.LOGERROR )
-                common.log("BaseCursor.request",  "%s - %s"%(Exception,msg), xbmc.LOGERROR )
+                common.log("BaseCursor.request",
+                           "The request failed :", xbmc.LOGERROR)
+                common.log("BaseCursor.request",  "%s - %s" %
+                           (Exception, msg), xbmc.LOGERROR)
             except:
                 pass
 
         return return_value
 
 
-
 class MysqlCursor(BaseCursor):
     pass
 
 
-
 class SqliteCursor(BaseCursor):
     pass
-

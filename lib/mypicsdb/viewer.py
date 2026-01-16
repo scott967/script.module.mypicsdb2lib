@@ -13,7 +13,7 @@ import mypicsdb.common as common
 
 # constants
 ADDON_NAME = common.getaddon_name()
-ADDON_DIR  = common.getaddon_path()
+ADDON_DIR = common.getaddon_path()
 
 
 class Viewer:
@@ -22,39 +22,40 @@ class Viewer:
     CONTROL_LABEL = 1
     CONTROL_TEXTBOX = 5
 
-    def __init__( self, *args, **kwargs ):
+    def __init__(self, *args, **kwargs):
         # activate the text viewer window
-        xbmc.executebuiltin( "ActivateWindow(%d)" % ( self.WINDOW, ) )
+        xbmc.executebuiltin("ActivateWindow(%d)" % (self.WINDOW, ))
         # get window
-        self.window = xbmcgui.Window( self.WINDOW )
+        self.window = xbmcgui.Window(self.WINDOW)
         # give window time to initialize
-        xbmc.sleep( 100 )
-        
+        xbmc.sleep(100)
+
         if "text" in kwargs:
             self.text = kwargs["text"]
         else:
             self.text = ""
-            
+
         if "header" in kwargs:
             self.header = kwargs["header"]
         else:
-            self.header = "Readme"           
+            self.header = "Readme"
 
         # set controls
         self.setControls()
 
-    def setControls( self ):
-        #get header, text
+    def setControls(self):
+        # get header, text
         heading, text = self.getText()
         # set heading
-        self.window.getControl( self.CONTROL_LABEL ).setLabel( "%s - %s" % ( heading, ADDON_NAME, ) )
+        self.window.getControl(self.CONTROL_LABEL).setLabel(
+            "%s - %s" % (heading, ADDON_NAME, ))
         # set text
-        self.window.getControl( self.CONTROL_TEXTBOX ).setText( text )
+        self.window.getControl(self.CONTROL_TEXTBOX).setText(text)
 
-    def getText( self ):
+    def getText(self):
         try:
             if self.text == "":
-                txt = open( os.path.join( ADDON_DIR, "Readme.md" ) ).read()
+                txt = open(os.path.join(ADDON_DIR, "Readme.md")).read()
             else:
                 txt = self.text
 
@@ -62,4 +63,3 @@ class Viewer:
         except:
             print_exc()
         return "", ""
-

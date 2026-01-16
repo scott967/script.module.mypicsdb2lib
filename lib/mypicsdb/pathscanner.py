@@ -19,8 +19,10 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 """
 
-import os, urllib
-import xbmc, xbmcvfs
+import os
+import urllib
+import xbmc
+import xbmcvfs
 import json
 import datetime
 import mypicsdb.common as common
@@ -28,26 +30,26 @@ import mypicsdb.common as common
 
 class Scanner(object):
 
-    def walk(self, path, recursive = False, types = None):
+    def walk(self, path, recursive=False, types=None):
         filenames = []
-        dirnames  = []
+        dirnames = []
         files_to_return = []
         dirs_to_return = []
 
-           
         if path.startswith('multipath://'):
-            common.log("Scanner.walk", 'multipath "%s"'%path)
+            common.log("Scanner.walk", 'multipath "%s"' % path)
             dirs = path[12:-1].split('/')
             for item in dirs:
-                dirnames1, filenames1 = self._walk(urllib.pars.unquote_plus(item), recursive, types)
+                dirnames1, filenames1 = self._walk(
+                    urllib.pars.unquote_plus(item), recursive, types)
 
                 for dirname in dirnames1:
                     dirnames.append(dirname)
                 for filename in filenames1:
-                    filenames.append(filename)               
-               
+                    filenames.append(filename)
+
         else:
-            common.log("Scanner.walk", 'path "%s"'%path)
+            common.log("Scanner.walk", 'path "%s"' % path)
             dirnames, filenames = self._walk(path, recursive, types)
 
         # Make sure everything is a unicode
@@ -58,56 +60,49 @@ class Scanner(object):
 
         return dirs_to_return, files_to_return
 
-
-
     def _walk(self, path, recursive, types):
         filenames = []
-        dirnames   = []
+        dirnames = []
 
         path = xbmcvfs.translatePath(path)
-        common.log("Scanner._walk",'"%s"'%path)
-        #if xbmcvfs.exists(xbmcvfs.translatePath(path)) or re.match(r"[a-zA-Z]:\\", path) is not None:
+        common.log("Scanner._walk", '"%s"' % path)
+        # if xbmcvfs.exists(xbmcvfs.translatePath(path)) or re.match(r"[a-zA-Z]:\\", path) is not None:
         subdirs, files = self.listdir(path)
         for subdir in subdirs:
             dirnames.append(os.path.join(path, subdir))
 
         for filename in files:
             if types is not None:
-                if os.path.splitext(filename)[1].upper() in types or os.path.splitext(filename)[1].lower() in types :
+                if os.path.splitext(filename)[1].upper() in types or os.path.splitext(filename)[1].lower() in types:
                     filenames.append(os.path.join(path, filename))
                 else:
-                    common.log("Scanner:_walk", 'Found file "%s" is excluded'%os.path.join(path, filename))
-            else:              
+                    common.log("Scanner:_walk", 'Found file "%s" is excluded' %
+                               os.path.join(path, filename))
+            else:
                 filenames.append(os.path.join(path, filename))
-
 
         if recursive:
             for item in subdirs:
-                dirnames1, filenames1 = self._walk(os.path.join(path, item), recursive, types)
+                dirnames1, filenames1 = self._walk(
+                    os.path.join(path, item), recursive, types)
                 for item in dirnames1:
                     dirnames.append(item)
                 for item in filenames1:
                     filenames.append(item)
-        
+
         return dirnames, filenames
-
-
 
     def getname(self, filename):
         filename = common.smart_unicode(filename)
         return os.path.basename(filename)
 
-
-
     def delete(self, filename):
         xbmcvfs.delete(filename)
-        
-        
-        
+
     def getlocalfile(self, filename):
-        
+
         filename = common.smart_unicode(filename)
-        
+
         # Windows NEEDS unicode but OpenElec utf-8
         try:
             exists = os.path.exists(filename)
@@ -116,34 +111,32 @@ class Scanner(object):
         if exists:
             return filename, False
         else:
-            tempdir     = xbmcvfs.translatePath('special://temp')
-            basefilename    = self.getname(filename)
+            tempdir = xbmcvfs.translatePath('special://temp')
+            basefilename = self.getname(filename)
             destination = os.path.join(tempdir, basefilename)
             xbmcvfs.copy(filename, destination)
 
             return common.smart_unicode(destination), True
 
-
-
     def getfiledatetime(self, filename):
 
         filedatetime = "0000-00-00 00:00:00"
         try:
-            filedatetime = datetime.datetime.fromtimestamp(xbmcvfs.Stat(filename).st_mtime())
+            filedatetime = datetime.datetime.fromtimestamp(
+                xbmcvfs.Stat(filename).st_mtime())
         except:
             pass
         return filedatetime
 
-    
-    
     def listdir(self, path):
 
         try:
             return xbmcvfs.listdir(path)
         except:
             file_list = []
-            dir_list  = []
-            json_response = xbmc.executeJSONRPC('{ "jsonrpc" : "2.0" , "method" : "Files.GetDirectory" , "params" : { "directory" : "%s" , "sort" : { "method" : "file" } } , "id" : 1 }' % common.smart_utf8(path.replace('\\', '\\\\')))
+            dir_list = []
+            json_response = xbmc.executeJSONRPC(
+                '{ "jsonrpc" : "2.0" , "method" : "Files.GetDirectory" , "params" : { "directory" : "%s" , "sort" : { "method" : "file" } } , "id" : 1 }' % common.smart_utf8(path.replace('\\', '\\\\')))
             jsonobject = json.loads(json_response)
 
             try:
@@ -156,9 +149,11 @@ class Scanner(object):
                             dir_list.append(filename)
                         else:
                             file_list.append(filename)
-                            
+
             except Exception as msg:
-                common.log("Scanner.listdir", 'Path "%s"'%path, xbmc.LOGERROR )
-                common.log("Scanner.listdir", "%s - %s"%(Exception,msg), xbmc.LOGERROR )
-                
+                common.log("Scanner.listdir", 'Path "%s"' %
+                           path, xbmc.LOGERROR)
+                common.log("Scanner.listdir", "%s - %s" %
+                           (Exception, msg), xbmc.LOGERROR)
+
             return dir_list, file_list
